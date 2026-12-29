@@ -1,0 +1,35 @@
+.document { color: #26363b; font-family: Georgia, "Times New Roman", serif; font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; --accent: #237ca3; --rule: #dbe4e9; }
+.document h1,.document h2,.document h3,.document h4 { color: #20383b; line-height: 1.24; letter-spacing: -.035em; font-weight: 700; }
+.document h1 { font-size: 2.45em; margin: 0 0 .28em; padding: 0; }
+.document h2 { font-size: 1.55em; margin: 1.25em 0 .45em; padding-bottom: .25em; border-bottom: 1px solid var(--rule); }
+.document h3 { font-size: 1.2em; margin: 1.2em 0 .4em; }
+.document p { margin: .65em 0; }
+.document ul,.document ol { padding-left: 1.5em; margin: .55em 0; }
+.document li { margin: .3em 0; }
+.document li::marker,.document a { color: var(--accent); }
+.document h1 + p { color: var(--accent); font-family: ui-sans-serif, "Segoe UI", sans-serif; font-size: .84em; letter-spacing: .025em; margin: .25em 0 1.4em; }
+.document table { border-collapse: collapse; width: 100%; margin: 1em 0; font-size: .86em; font-family: ui-sans-serif, "Segoe UI", sans-serif; }
+.document th,.document td { text-align: left; padding: .55em .7em; border: 1px solid var(--rule); overflow-wrap: anywhere; }
+.document th { background: #eaf7fd; color: #23556c; font-weight: 700; }
+.document tr:nth-child(even) td { background: #f8faf9; }
+.document pre { padding: 12px; background: #f3f6f5; border: 1px solid #dce5e0; border-radius: 6px; overflow: auto; font-size: .85em; line-height: 1.5; }
+.document code { font-family: ui-monospace, Consolas, monospace; font-size: .88em; }
+.document :not(pre) > code { background: #eaf0ed; border-radius: 3px; padding: .12em .25em; }
+.document blockquote { border-left: 3px solid var(--accent); margin: .8em 0; padding: .1em 1em; color: #54686b; }
+.document .diagram svg,.document img { max-width: 100%; height: auto; }
+.document .katex-display { overflow-x: auto; }
+.theme-minimal { font-family: ui-sans-serif, "Segoe UI", sans-serif; --accent: #425765; }
+.theme-technical { font-family: ui-sans-serif, "Segoe UI", sans-serif; --accent: #2669a2; --rule: #d4e1ec; }
+.theme-technical h1,.theme-technical h2 { color: #194a72; }
+.theme-executive { font-family: Georgia, serif; --accent: #8c6030; --rule: #e6dbc9; }
+.theme-executive h1,.theme-executive h2 { color: #6e4928; }
+.theme-resume { font-family: ui-sans-serif, "Segoe UI", sans-serif; font-size: 14px; --accent: #39568a; --rule: #cbd6e5; }
+@media print {
+  .document { font-size: 11pt; color: #202b30; }
+  .document h1,.document h2,.document h3,.document h4 { break-after: avoid; page-break-after: avoid; }
+  .document pre,.document table,.document blockquote,.document figure,.document .diagram { break-inside: avoid; page-break-inside: avoid; }
+  .document pre,.document .katex-display { overflow: visible; white-space: pre-wrap; }
+  .document * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .document thead { display: table-header-group; }
+}
+
