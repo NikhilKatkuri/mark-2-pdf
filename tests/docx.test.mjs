@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { inflateRawSync } from 'node:zlib';
+import {
+  buildDocxBuffer,
+  buildDocument,
+  parseMarkdownAst,
+} from '../src/features/docs/export/markdown-to-docx.ts';
+import { resolveTokens } from '../src/features/docs/themes/tokens.ts';
+import { SAMPLE_README } from '../src/features/docs/utils/markdown.ts';
+
+/** Minimal ZIP local-header reader for verifying generated DOCX XML in tests. */
+function readZipEntry(buffer, entryName) {
+  let offset = 0;
+  while (offset + 30 < buffer.length) {
+    if (buffer.readUInt32LE(offset) !== 0x04034b50) break;
+    const method = buffer.readUInt16LE(offset + 8);
+    const compressedSize = buffer.readUInt32LE(offset + 18);
+    const nameLen = buffer.readUInt16LE(offset + 26);
+    const extraLen = buffer.readUInt16LE(offset + 28);
+    const name = buffer.toString('utf8', offset + 30, offset + 30 + nameLen);
+    const dataStart = offset + 30 + nameLen + extraLen;
+    if (name === entryName) {
+      const data = buffer.subarray(dataStart, dataStart + compressedSize);
+      return method === 8 ? inflateRawSync(data).toString('utf8') : data.toString('utf8');
+    }
+    offset = dataStart + compressedSize;
+  }
+  return null;
+}
+
+test('parses Markdown AST with GFM tables and task lists', () => {
+  const ast = parseMarkdownAst(SAMPLE_README);
+  const types = ast.children.map((n) => n.type);
+  assert.ok(types.includes('heading'));
+  assert.ok(types.includes('paragraph'));
+  assert.ok(types.includes('table'));
+  assert.ok(types.includes('code'));
+  assert.ok(types.includes('blockquote'));
+  assert.ok(types.includes('list'));
+});
+
+test('builds a valid, non-empty editable DOCX containing formatted content', async () => {
+  const tokens = resolveTokens('modern', { link: '#0b57d0' });
+  const doc = buildDocument(SAMPLE_README, tokens, 'A4');
+  assert.ok(doc);
+
+  const buffer = await buildDocxBuffer(SAMPLE_README, tokens, 'A4');
+  assert.equal(buffer.subarray(0, 2).toString('ascii'), 'PK');
+  assert.ok(buffer.length > 2000, 'DOCX should contain real content');
+
+  const documentXml = readZipEntry(buffer, 'word/document.xml');
+  assert.ok(documentXml, 'word/document.xml must exist');
+  assert.match(documentXml, /Make 2 PDF/);
+  assert.match(documentXml, /Project title|Features/);
+  assert.match(documentXml, /<w:tbl>/, 'table should be represented');
+  assert.match(documentXml, /pnpm install/, 'code block should be present');
+  assert.match(documentXml, /0B57D0|0b57d0/, 'design token color should be applied');
+});
+
+test('maps Letter page size and custom font tokens into DOCX styles', async () => {
+  const tokens = resolveTokens('academic', {
+    fontFamily: 'Georgia, serif',
+    pagePadding: 25,
+    fontSize: 12,
+  });
+  const buffer = await buildDocxBuffer('# Title\n\nBody text', tokens, 'Letter');
+  const documentXml = readZipEntry(buffer, 'word/document.xml');
+  assert.ok(documentXml);
+  assert.match(documentXml, /Title/);
+  assert.match(documentXml, /Body text/);
+  const stylesXml = readZipEntry(buffer, 'word/styles.xml');
+  assert.ok(stylesXml);
+  assert.match(stylesXml, /Georgia/);
+});
