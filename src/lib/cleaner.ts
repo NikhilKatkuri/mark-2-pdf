@@ -54,3 +54,26 @@ export function cleanMarkdown(
   }
   return s.replace(/\uE000(\d+)\uE001/g, (_, n: string) => protectedParts[Number(n)]);
 }
+
+/** Clean common AI artifacts and separate headings while leaving code fences intact. */
+export function beautifyMarkdown(input: string): string {
+  const lines = cleanMarkdown(input).replace(/\r\n/g, '\n').split('\n');
+  const output: string[] = [];
+  let fence = '';
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const marker = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (marker) {
+      if (!fence) fence = marker[1];
+      else if (marker[1][0] === fence[0] && marker[1].length >= fence.length) fence = '';
+      output.push(line);
+      continue;
+    }
+    if (!fence && /^ {0,3}#{1,6}\s+/.test(line)) {
+      if (output.length && output[output.length - 1].trim()) output.push('');
+      output.push(line);
+      if (i + 1 < lines.length && lines[i + 1].trim()) output.push('');
+    } else output.push(line);
+  }
+  return output.join('\n');
+}

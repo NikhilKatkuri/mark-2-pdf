@@ -5,6 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeSanitize from 'rehype-sanitize';
 import { PAGE_ASPECT, PaperPage } from './PaperPage';
+import { remarkFileTables } from '../../utils/file-tables';
 import { safeHref, sanitizeSchema } from '../../utils/markdown';
 import type { PageSize } from '../../types/document';
 
@@ -67,9 +68,16 @@ export function DocumentPreview({
         ))}
       </div>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkFileTables]}
         rehypePlugins={[[rehypeSanitize, sanitizeSchema]]}
         components={{
+          table({ node: _node, children, ...props }) {
+            return (
+              <div className="doc-table-scroll" role="region" aria-label="Document table" tabIndex={0}>
+                <table {...props}>{children}</table>
+              </div>
+            );
+          },
           a({ node: _node, href, children, ...props }) {
             const safe = safeHref(href);
             const external = /^https?:/i.test(safe);

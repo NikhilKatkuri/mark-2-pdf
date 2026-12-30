@@ -12,7 +12,7 @@ import {
 import { FileCode2, FileText, Palette, X } from "lucide-react";
 import { useDocumentStore } from "../../store/document-store";
 import { DocThemeProvider, useDocTheme } from "../../themes/theme-provider";
-import { EditorToolbar } from "../editor/EditorToolbar";
+import { EditorToolbar, EditorStats } from "../editor/EditorToolbar";
 import { MarkdownEditor } from "../editor/MarkdownEditor";
 import { DocumentPreview } from "../preview/DocumentPreview";
 import { DesignInspector } from "../inspector/DesignInspector";
@@ -228,7 +228,7 @@ function WorkspaceInner() {
     : visibleTabs
         .map(
           (tab) =>
-            `calc((100% - ${(visibleTabs.length - 1) * 8}px) * ${trackWidth(tab) / 100})`,
+              `calc((100% - ${visibleTabs.length - 1}px) * ${trackWidth(tab) / 100})`,
         )
         .join(" ");
 
@@ -274,7 +274,7 @@ function WorkspaceInner() {
           className="ide-panel ide-editor"
           aria-label="Markdown editor panel"
         >
-          <EditorToolbar commandsRef={commandsRef} />
+          <EditorToolbar commandsRef={commandsRef} onImportClick={() => fileInputRef.current?.click()} />
           <div className="ide-editor-body">
             <MarkdownEditor
               value={doc.content}
@@ -282,6 +282,7 @@ function WorkspaceInner() {
               commandsRef={commandsRef}
             />
           </div>
+          <EditorStats />
         </section>
       );
     }
@@ -311,7 +312,7 @@ function WorkspaceInner() {
         </section>
       );
     }
-    return <DesignInspector onClose={() => setInspectorDrawerOpen(false)} />;
+    return <DesignInspector onExport={() => void handleExport("pdf")} />;
   };
 
   return (
@@ -372,8 +373,8 @@ function WorkspaceInner() {
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => onTabDrop(tab)}
               onClick={() => {
-                console.log("clicked tab", tab, isTablet, isMobile);
-                setActiveMobileTab(tab);
+
+                if (tab !== "design") setActiveMobileTab(tab);
                 if ((isTablet || isMobile) && tab === "design") {
                   setInspectorDrawerOpen(true);
                 } else if (tab !== "design") {
@@ -389,7 +390,11 @@ function WorkspaceInner() {
                       (index + dir + preferences.tabOrder.length) %
                         preferences.tabOrder.length
                     ];
-                  setActiveMobileTab(next);
+                  if (next === "design") setInspectorDrawerOpen(true);
+                  else {
+                    setActiveMobileTab(next);
+                    setInspectorDrawerOpen(false);
+                  }
                   (
                     e.currentTarget.parentElement?.children[
                       preferences.tabOrder.indexOf(next)
@@ -437,8 +442,18 @@ function WorkspaceInner() {
               <div
                 className="resize-handle"
                 role="separator"
+                tabIndex={0}
                 aria-orientation="vertical"
                 aria-label={`Resize ${TAB_META[tab].label} and ${TAB_META[visibleTabs[index + 1]].label} panels`}
+                onKeyDown={(e) => {
+                  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+                  e.preventDefault();
+                  const delta = e.key === "ArrowRight" ? 1 : -1;
+                  const left = tab, right = visibleTabs[index + 1];
+                  const editor = preferences.editorWidth + (left === "editor" ? delta : right === "editor" ? -delta : 0);
+                  const preview = preferences.previewWidth + (left === "preview" ? delta : right === "preview" ? -delta : 0);
+                  if (editor >= 18 && preview >= 18 && 100 - editor - preview >= 18) setPanelSizes(editor, preview);
+                }}
                 onPointerDown={(e) =>
                   startResize(e, tab, visibleTabs[index + 1])
                 }
@@ -473,7 +488,7 @@ function WorkspaceInner() {
                 <X size={16} />
               </button>
             </div>
-            <DesignInspector onClose={() => setInspectorDrawerOpen(false)} />
+            <DesignInspector onExport={() => void handleExport("pdf")} />
           </div>
         </div>
       )}

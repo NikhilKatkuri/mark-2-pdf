@@ -65,16 +65,20 @@ Made with care for clean documents. [Learn more about Markdown](https://commonma
 export const DEFAULT_PREFERENCES: WorkspacePreferences = {
   appTheme: 'light',
   tabOrder: ['editor', 'preview', 'design'],
-  editorWidth: 32,
-  previewWidth: 43,
+  editorWidth: 42,
+  previewWidth: 33,
   inspectorCollapsed: false,
   activeMobileTab: 'editor',
   activeSection: 'themes',
 };
 
 /** Rehype sanitize schema: strict protocols, no raw HTML, task-list support. */
-export const sanitizeSchema = {
+export const sanitizeSchema: typeof defaultSchema = {
   ...defaultSchema,
+  attributes: {
+    ...defaultSchema.attributes,
+    table: [...(defaultSchema.attributes?.table ?? []), ['className', 'doc-file-table']],
+  },
   protocols: {
     ...defaultSchema.protocols,
     href: ['http', 'https', 'mailto'],

@@ -19,22 +19,16 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Make 2 PDF — Turn Markdown into beautifully formatted documents',
+  title: 'MARK2PDF — Markdown to PDF Studio',
   description:
     'A free, local-first Markdown studio with live preview, design tokens, PDF printing, and editable Word export.',
-  applicationName: 'Make 2 PDF',
+  applicationName: 'MARK2PDF',
   icons: { icon: '/logo.svg' },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${dmSans.variable} ${jetbrainsMono.variable}`}>
-      <head>
-        <link
-          rel="stylesheet"
-          href="https://api.fontshare.com/v2/css?f[]=general-sans@500,600,700&display=swap"
-        />
-      </head>
       <body>
         {children}
         <Toaster />

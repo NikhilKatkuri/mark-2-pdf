@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeSanitize from 'rehype-sanitize';
+import { remarkFileTables } from '../src/features/docs/utils/file-tables.ts';
 import {
   SAMPLE_README,
   extractDocumentName,
@@ -17,7 +18,7 @@ import {
 function render(source) {
   return renderToStaticMarkup(
     createElement(ReactMarkdown, {
-      remarkPlugins: [remarkGfm],
+      remarkPlugins: [remarkGfm, remarkFileTables],
       rehypePlugins: [[rehypeSanitize, sanitizeSchema]],
       components: {
         a({ node: _node, href, children, ...props }) {
@@ -38,6 +39,43 @@ function render(source) {
     }, source)
   );
 }
+
+test('renders aligned paths as cells and keeps directory indentation and literal text', () => {
+  const listing = [
+    '.env                 Your local private settings (create from .env.example)',
+    '.env.example         Safe template',
+    'server/',
+    '  config/env.js      Loads settings',
+    '  database/',
+    '    connection.js    MongoDB connection',
+    '    models.js        MongoDB collections and schemas',
+    '  services/cloudinary.js\tCloudinary setup and image operations',
+    '  index.js           <b>Express</b> API and routes',
+  ].join('\n');
+  for (const fence of ['~~~', '~~~text', '~~~plaintext']) {
+    const html = render([fence, listing, '~~~'].join('\n'));
+    assert.match(html, /<table class="doc-file-table">/);
+    assert.match(html, /<th>Path<\/th>/);
+    assert.match(html, /<th>Description<\/th>/);
+    assert.equal(html.match(/<td>/g)?.length, 18);
+    assert.match(html, /<td><code> {4}connection\.js<\/code><\/td>/);
+    assert.match(html, /<td>Cloudinary setup and image operations<\/td>/);
+    assert.match(html, /&lt;b&gt;Express&lt;\/b&gt; API and routes/);
+  }
+});
+
+test('keeps actual programs, unannotated file trees and ambiguous blocks as code', () => {
+  for (const block of [
+    'js\na.js  // one\nb.js  // two',
+    'text\nsrc/\n  one.js\n  two.js',
+    '\na.js  First file\nb.js  Second file\nrun the project',
+    '\nconst x = 2;\nconsole.log(x);',
+  ]) {
+    const html = render('~~~' + block + '\n~~~');
+    assert.match(html, /<pre><code/);
+    assert.doesNotMatch(html, /<table\b/);
+  }
+});
 
 test('renders GFM features from the sample README', () => {
   const html = render(SAMPLE_README);

@@ -27,6 +27,7 @@ import type {
   Table as MdastTable,
 } from 'mdast';
 import { safeHref } from '../utils/markdown';
+import { remarkFileTables } from '../utils/file-tables';
 import type { DocumentTokens, PageSize } from '../types/document';
 
 type Child = BlockContent | DefinitionContent;
@@ -53,7 +54,8 @@ function halfPoints(pt: number): number {
 
 /** Parse Markdown into an mdast tree (pure, works in Node and browser). */
 export function parseMarkdownAst(markdown: string): Root {
-  return unified().use(remarkParse).use(remarkGfm).parse(markdown);
+  const processor = unified().use(remarkParse).use(remarkGfm).use(remarkFileTables);
+  return processor.runSync(processor.parse(markdown));
 }
 
 interface RunContext {
@@ -334,8 +336,13 @@ function convertBlocks(
           })
         );
         if (rows.length) {
+          const rule = { style: BorderStyle.SINGLE, size: 6, color: hex(tokens.muted) };
           blocks.push(
             new Table({
+              borders: {
+                top: rule, bottom: rule, left: rule, right: rule,
+                insideHorizontal: rule, insideVertical: rule,
+              },
               width: { size: 100, type: WidthType.PERCENTAGE },
               columnWidths: Array.from({ length: colCount }, () =>
                 Math.floor(100 / colCount)

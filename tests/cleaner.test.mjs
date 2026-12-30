@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanMarkdown, defaultClean } from '../src/lib/cleaner.ts';
+import { beautifyMarkdown, cleanMarkdown, defaultClean } from '../src/lib/cleaner.ts';
 
 test('removes chatter, citations and invisible characters', () => {
   assert.equal(cleanMarkdown('Sure! Here is the report.\n\n### Report\nText【1】\u200B\n\nLet me know if you need more.' ).trim(), '# Report\nText');
@@ -21,4 +21,11 @@ test('respects disabled cleanup options', () => {
 });
 test('preserves whitespace when pasting plain text', () => {
   assert.equal(cleanMarkdown(' word '), ' word ');
+});
+
+test('beautifies headings while preserving fenced code', () => {
+  assert.equal(
+    beautifyMarkdown('Intro\n# Title\nText\n\n```\n# code\nvalue\n```'),
+    'Intro\n\n# Title\n\nText\n\n```\n# code\nvalue\n```'
+  );
 });

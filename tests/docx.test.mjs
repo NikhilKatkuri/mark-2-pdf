@@ -40,6 +40,18 @@ test('parses Markdown AST with GFM tables and task lists', () => {
   assert.ok(types.includes('list'));
 });
 
+test('exports the file listing with outside borders and interior grid lines', async () => {
+  const input = '~~~text\n.env  Local settings\nserver/\n  index.js  API routes\n~~~';
+  const buffer = await buildDocxBuffer(input, resolveTokens('modern'));
+  const xml = readZipEntry(buffer, 'word/document.xml');
+  assert.equal(xml.match(/<w:tr>/g)?.length, 4);
+  assert.match(xml, /API routes/);
+  const borders = xml.match(/<w:tblBorders>(.*?)<\/w:tblBorders>/s)?.[1];
+  for (const edge of ['top', 'bottom', 'left', 'right', 'insideH', 'insideV']) {
+    assert.match(borders, new RegExp('<w:' + edge + ' [^>]*w:val="single"'));
+  }
+});
+
 test('builds a valid, non-empty editable DOCX containing formatted content', async () => {
   const tokens = resolveTokens('modern', { link: '#0b57d0' });
   const doc = buildDocument(SAMPLE_README, tokens, 'A4');

@@ -7,7 +7,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 // Next.js core-web-vitals already registers react, react-hooks, import,
 // jsx-a11y and @next/next. Layer recommended JS/TS rules on top.
 export default defineConfig([
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts']),
+  globalIgnores(['.next/**', 'out/**', 'build/**', 'dist/**', 'next-env.d.ts']),
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...nextVitals,

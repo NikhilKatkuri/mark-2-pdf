@@ -41,6 +41,7 @@ export interface EditorCommands {
   undo: () => void;
   redo: () => void;
   find: () => void;
+  format: (before: string, after?: string, linePrefix?: boolean) => void;
 }
 
 interface Props {
@@ -52,55 +53,55 @@ interface Props {
 }
 
 const editorSyntax = HighlightStyle.define([
-  { tag: tags.heading, color: "#a8c7fa", fontWeight: "600" },
-  { tag: tags.heading1, color: "#c4e7ff", fontWeight: "700" },
-  { tag: tags.heading2, color: "#a8c7fa", fontWeight: "700" },
-  { tag: tags.strong, color: "#e3e3e3", fontWeight: "700" },
-  { tag: tags.emphasis, color: "#d9d4ff", fontStyle: "italic" },
-  { tag: tags.link, color: "#7fcfff", textDecoration: "underline" },
-  { tag: tags.url, color: "#93e7eb" },
-  { tag: tags.monospace, color: "#6dd58c" },
-  { tag: tags.quote, color: "#a8a9ad", fontStyle: "italic" },
-  { tag: tags.list, color: "#a8c7fa" },
-  { tag: tags.processingInstruction, color: "#a8a9ad" },
+  { tag: tags.heading, color: "#376a4d", fontWeight: "600" },
+  { tag: tags.heading1, color: "#145332", fontWeight: "700" },
+  { tag: tags.heading2, color: "#376a4d", fontWeight: "700" },
+  { tag: tags.strong, color: "#263b30", fontWeight: "700" },
+  { tag: tags.emphasis, color: "#66548a", fontStyle: "italic" },
+  { tag: tags.link, color: "#176741", textDecoration: "underline" },
+  { tag: tags.url, color: "#28775b" },
+  { tag: tags.monospace, color: "#547644" },
+  { tag: tags.quote, color: "#718174", fontStyle: "italic" },
+  { tag: tags.list, color: "#376a4d" },
+  { tag: tags.processingInstruction, color: "#718174" },
   { tag: tags.strikethrough, textDecoration: "line-through" },
 ]);
 
-const darkEditorTheme = EditorView.theme(
+const lightEditorTheme = EditorView.theme(
   {
-    "&": { backgroundColor: "#1e1f20", color: "#e3e3e3", height: "100%" },
+    "&": { backgroundColor: "#fafbf8", color: "#263b30", height: "100%" },
     ".cm-scroller": {
-      fontFamily: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace',
+      fontFamily: 'var(--font-code)',
       lineHeight: "1.65",
       overflow: "auto",
     },
-    ".cm-content": { padding: "16px 12px 48px 8px", caretColor: "#a8c7fa" },
+    ".cm-content": { padding: "16px 12px 48px 8px", caretColor: "#376a4d" },
     ".cm-gutters": {
-      backgroundColor: "#1e1f20",
-      color: "#727676",
-      borderRight: "1px solid #333538",
+      backgroundColor: "#fafbf8",
+      color: "#87958a",
+      borderRight: "1px solid #dce3d9",
     },
-    ".cm-activeLine": { backgroundColor: "#2a2c2e" },
-    ".cm-activeLineGutter": { backgroundColor: "#2a2c2e", color: "#c4c7c5" },
-    ".cm-foldGutter .cm-gutterElement": { color: "#727676", padding: "0 4px" },
+    ".cm-activeLine": { backgroundColor: "#edf3e9" },
+    ".cm-activeLineGutter": { backgroundColor: "#edf3e9", color: "#526455" },
+    ".cm-foldGutter .cm-gutterElement": { color: "#87958a", padding: "0 4px" },
     ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
-      backgroundColor: "#0b57d055",
+      backgroundColor: "#9bc9aa66",
     },
-    ".cm-cursor": { borderLeftColor: "#a8c7fa" },
+    ".cm-cursor": { borderLeftColor: "#376a4d" },
     ".cm-panels": {
-      backgroundColor: "#262729",
-      color: "#e3e3e3",
-      borderBottom: "1px solid #3c4043",
+      backgroundColor: "#edf3e9",
+      color: "#263b30",
+      borderBottom: "1px solid #dce3d9",
     },
     ".cm-textfield, .cm-button": {
-      backgroundColor: "#303030",
-      color: "#e3e3e3",
-      border: "1px solid #444746",
+      backgroundColor: "#f3f6ef",
+      color: "#263b30",
+      border: "1px solid #cbd5c8",
       borderRadius: "6px",
     },
     "&.cm-focused": { outline: "none" },
   },
-  { dark: true },
+  { dark: false },
 );
 
 export default function CodeMirrorEditor({
@@ -144,7 +145,7 @@ export default function CodeMirrorEditor({
         ]),
         markdown({ base: markdownLanguage, codeLanguages: languages }),
         syntaxHighlighting(editorSyntax),
-        darkEditorTheme,
+        lightEditorTheme,
         EditorView.lineWrapping,
         EditorView.domEventHandlers({
           paste: (event, editor) => {
@@ -183,6 +184,23 @@ export default function CodeMirrorEditor({
         },
         find: () => {
           if (view.current) openSearchPanel(view.current);
+        },
+        format: (before, after = "", linePrefix = false) => {
+          const editor = view.current;
+          if (!editor) return;
+          const { from, to } = editor.state.selection.main;
+          const selected = editor.state.sliceDoc(from, to);
+          if (linePrefix) {
+            const start = editor.state.doc.lineAt(from).from;
+            const end = editor.state.doc.lineAt(to).to;
+            const original = editor.state.sliceDoc(start, end);
+            const next = original.split("\n").map(line => before + line).join("\n");
+            editor.dispatch({ changes: { from: start, to: end, insert: next }, selection: { anchor: start, head: start + next.length } });
+          } else {
+            const text = selected || "text";
+            editor.dispatch({ changes: { from, to, insert: before + text + after }, selection: { anchor: from + before.length, head: from + before.length + text.length } });
+          }
+          editor.focus();
         },
       };
     }

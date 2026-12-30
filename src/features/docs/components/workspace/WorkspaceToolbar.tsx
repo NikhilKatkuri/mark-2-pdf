@@ -1,27 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import {
-  Check,
-  CircleHelp,
-  Copy,
-  FilePlus2,
-  FileText,
-  Moon,
-  PanelRight,
-  Sparkles,
-  Sun,
-  Trash2,
-  CloudOff,
-  Loader2,
-} from 'lucide-react';
-import { IconButton } from '@/components/ui/icon';
-import MaterialButton from '@/components/ui/material_button';
-import Spacer from '@/components/ui/Spacer';
+import { Check, ChevronDown, CircleHelp, CloudOff, Copy, FilePlus2, Files, Loader2, Moon, PanelRight, Sun, Trash2, Upload } from 'lucide-react';
 import DocumentTitle from '../document_title';
 import { useDocumentStore } from '../../store/document-store';
-import { cleanMarkdown } from '@/lib/cleaner';
-import { defaultClean } from '@/lib/cleaner';
 import type { ExportKind } from '../../types/document';
 
 interface Props {
@@ -30,237 +12,64 @@ interface Props {
   onToggleInspector: () => void;
 }
 
-function formatRelative(timestamp: number): string {
-  const diff = Date.now() - timestamp;
-  if (diff < 60_000) return 'just now';
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
-  return new Date(timestamp).toLocaleDateString();
-}
-
-export function WorkspaceToolbar({
-  onImportClick,
-  onExport,
-  onToggleInspector,
-}: Props) {
-  const doc = useDocumentStore((s) => s.document);
-  const documents = useDocumentStore((s) => s.documents);
-  const saveStatus = useDocumentStore((s) => s.saveStatus);
-  const appTheme = useDocumentStore((s) => s.preferences.appTheme);
-  const setName = useDocumentStore((s) => s.setName);
-  const setContent = useDocumentStore((s) => s.setContent);
-  const setAppTheme = useDocumentStore((s) => s.setAppTheme);
-  const notify = useDocumentStore((s) => s.notify);
-  const createNewDocument = useDocumentStore((s) => s.createNewDocument);
-  const selectDocument = useDocumentStore((s) => s.selectDocument);
-  const duplicateCurrentDocument = useDocumentStore((s) => s.duplicateCurrentDocument);
-  const deleteCurrentDocument = useDocumentStore((s) => s.deleteCurrentDocument);
-  const setShortcutsOpen = useDocumentStore((s) => s.setShortcutsOpen);
-
-  const [exportMenuOpen, setExportMenuOpen] = useState(false);
-  const [docsMenuOpen, setDocsMenuOpen] = useState(false);
-  const [starred, setStarred] = useState(false);
-  const menusRef = useRef<HTMLDivElement>(null);
-
+export function WorkspaceToolbar({ onImportClick, onExport, onToggleInspector }: Props) {
+  const doc = useDocumentStore(s => s.document);
+  const documents = useDocumentStore(s => s.documents);
+  const status = useDocumentStore(s => s.saveStatus);
+  const theme = useDocumentStore(s => s.preferences.appTheme);
+  const setName = useDocumentStore(s => s.setName);
+  const setTheme = useDocumentStore(s => s.setAppTheme);
+  const create = useDocumentStore(s => s.createNewDocument);
+  const duplicate = useDocumentStore(s => s.duplicateCurrentDocument);
+  const remove = useDocumentStore(s => s.deleteCurrentDocument);
+  const select = useDocumentStore(s => s.selectDocument);
+  const shortcuts = useDocumentStore(s => s.setShortcutsOpen);
+  const [menu, setMenu] = useState<'docs' | 'export' | null>(null);
+  const root = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!exportMenuOpen && !docsMenuOpen) return;
-    const close = (e: MouseEvent) => {
-      if (menusRef.current && !menusRef.current.contains(e.target as Node)) {
-        setExportMenuOpen(false);
-        setDocsMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [exportMenuOpen, docsMenuOpen]);
-
-  const clean = () => {
-    const next = cleanMarkdown(doc.content, defaultClean);
-    setContent(next);
-    notify(next === doc.content ? 'Markdown is already clean.' : 'Markdown cleaned.');
-  };
-
-  return (
-    <header className="studio-header" ref={menusRef}>
-      <div className="flex min-w-0 items-center gap-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.svg" alt="" className="size-8 shrink-0 select-none" />
-        <span className="brand-wordmark">Make <span>2</span> PDF</span>
-        <Spacer className="h-5 mx-1.5" />
-        <div className="hidden min-w-0 sm:block">
-          <DocumentTitle
-            title={doc.name}
-            mutater={(value) => setName(value)}
-          />
-        </div>
-        <span className="save-pill" aria-live="polite" title="Local save status">
-          {saveStatus === 'saving' ? (
-            <><Loader2 size={12} className="animate-spin" /> Saving…</>
-          ) : saveStatus === 'error' ? (
-            <><CloudOff size={12} /> Save failed</>
-          ) : (
-            <><Check size={12} /> Saved</>
-          )}
-        </span>
+    const close = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) setMenu(null); };
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(null); };
+    document.addEventListener('mousedown', close); document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', escape); };
+  }, []);
+  const run = (action: () => void) => { setMenu(null); action(); };
+  return <header className="studio-header" ref={root}>
+    <div className="header-identity">
+      <span className="studio-mark" aria-hidden="true">M</span>
+      <span className="brand-wordmark">Markdown to PDF</span>
+      <span className="header-divider"/>
+      <div className="document-chip"><DocumentTitle key={doc.id} title={doc.name} mutater={setName}/></div>
+      <span className="save-pill" aria-live="polite">
+        {status === 'saving' ? <Loader2 size={12} className="animate-spin"/> : status === 'error' ? <CloudOff size={12}/> : <Check size={12}/>}
+        {status === 'saving' ? 'Saving' : status === 'error' ? 'Save failed' : 'Saved'}
+      </span>
+    </div>
+    <div className="header-actions">
+      <div className="relative">
+        <button className="shell-button" aria-label="Local documents" aria-expanded={menu === 'docs'} onClick={() => setMenu(menu === 'docs' ? null : 'docs')}><Files size={16}/><span>Documents</span><ChevronDown size={13}/></button>
+        {menu === 'docs' && <div className="header-menu header-menu-docs">
+          <div className="header-menu-title">Local documents</div>
+          <button onClick={() => run(() => void create())}><FilePlus2 size={15}/> New document</button>
+          <button onClick={() => run(onImportClick)}><Upload size={15}/> Import Markdown</button>
+          <button onClick={() => run(() => void duplicate())}><Copy size={15}/> Duplicate current</button>
+          <button className="danger" onClick={() => run(() => { if (window.confirm('Delete the current local document?')) void remove(); })}><Trash2 size={15}/> Delete current</button>
+          <ul className="doc-list">{documents.map(item => <li key={item.id}><button aria-current={item.id === doc.id ? 'true' : undefined} onClick={() => run(() => void select(item.id))}>{item.name}</button></li>)}</ul>
+        </div>}
       </div>
-
-      <div className="flex shrink-0 items-center gap-0.5">
-        <IconButton
-          name="undo"
-          size={4}
-          className="max-lg:hidden"
-          title="Undo (Ctrl/Cmd+Z)"
-          aria-label="Undo"
-          onClick={() => document.dispatchEvent(new CustomEvent('make2pdf:undo'))}
-        />
-        <IconButton
-          name="redo"
-          size={4}
-          className="max-lg:hidden"
-          title="Redo (Ctrl/Cmd+Shift+Z)"
-          aria-label="Redo"
-          onClick={() => document.dispatchEvent(new CustomEvent('make2pdf:redo'))}
-        />
-        <IconButton
-          className="max-md:hidden"
-          title="Find (Ctrl/Cmd+F)"
-          aria-label="Find in document"
-          onClick={() => document.dispatchEvent(new CustomEvent('make2pdf:find'))}
-        >
-          <span className="text-xs font-semibold">Aa</span>
-        </IconButton>
-        <IconButton
-          name="upload"
-          size={4}
-          title="Import Markdown (.md / .markdown)"
-          aria-label="Import Markdown"
-          onClick={onImportClick}
-        />
-        <IconButton
-          title="Clean Markdown"
-          aria-label="Clean Markdown"
-          className="text-[var(--gem-sys-color--primary)]"
-          onClick={clean}
-        >
-          <Sparkles size={16} />
-        </IconButton>
-        <IconButton
-          title={starred ? 'Remove star' : 'Star document'}
-          aria-label="Star document"
-          className="max-xl:hidden"
-          active={starred}
-          onClick={() => setStarred((v) => !v)}
-        >
-          <span className={starred ? 'text-[var(--gem-sys-color--brand-yellow)]' : ''}>
-            ★
-          </span>
-        </IconButton>
-
-        <Spacer className="h-5 mx-1" />
-
-        <div className="relative">
-          <IconButton
-            title="Local documents"
-            aria-label="Local documents"
-            active={docsMenuOpen}
-            onClick={() => {
-              setDocsMenuOpen((v) => !v);
-              setExportMenuOpen(false);
-            }}
-          >
-            <FileText size={17} />
-          </IconButton>
-          {docsMenuOpen && (
-            <div className="header-menu header-menu-docs" role="menu">
-              <div className="header-menu-title">Local documents</div>
-              <div className="header-menu-actions">
-                <button type="button" onClick={() => void createNewDocument()}>
-                  <FilePlus2 size={14} /> New
-                </button>
-                <button type="button" onClick={() => void duplicateCurrentDocument()}>
-                  <Copy size={14} /> Duplicate
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void deleteCurrentDocument()}
-                  className="danger"
-                >
-                  <Trash2 size={14} /> Delete
-                </button>
-              </div>
-              <ul className="doc-list">
-                {documents.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      aria-current={item.id === doc.id ? 'true' : undefined}
-                      onClick={() => {
-                        void selectDocument(item.id);
-                        setDocsMenuOpen(false);
-                      }}
-                    >
-                      <span className="truncate">{item.name}</span>
-                      <small>{formatRelative(item.updatedAt)}</small>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+      <button className="shell-icon" title="Toggle light or dark theme" aria-label="Toggle application theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={16}/> : <Sun size={16}/>}</button>
+      <button className="shell-icon" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" onClick={() => shortcuts(true)}><CircleHelp size={16}/></button>
+      <button className="shell-icon" title="Toggle design inspector" aria-label="Toggle design inspector" onClick={onToggleInspector}><PanelRight size={16}/></button>
+      <div className="relative">
+        <div className="export-split">
+          <button onClick={() => run(() => onExport('pdf'))}>Export PDF</button>
+          <button aria-label="More export formats" aria-expanded={menu === 'export'} onClick={() => setMenu(menu === 'export' ? null : 'export')}><ChevronDown size={15}/></button>
         </div>
-
-        <IconButton
-          title="Toggle application theme"
-          aria-label="Toggle application theme"
-          onClick={() => setAppTheme(appTheme === 'light' ? 'dark' : 'light')}
-        >
-          {appTheme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
-        </IconButton>
-
-        <IconButton
-          title="Keyboard shortcuts"
-          aria-label="Keyboard shortcuts"
-          className="max-md:hidden"
-          onClick={() => setShortcutsOpen(true)}
-        >
-          <CircleHelp size={16} />
-        </IconButton>
-
-        <IconButton
-          title="Toggle design inspector"
-          aria-label="Toggle design inspector"
-          onClick={onToggleInspector}
-        >
-          <PanelRight size={16} />
-        </IconButton>
-
-        <div className="relative ml-1">
-          <MaterialButton
-            title="Export PDF"
-            onSecondaryClick={() => {
-              setExportMenuOpen((v) => !v);
-              setDocsMenuOpen(false);
-            }}
-            onClick={() => {
-              setExportMenuOpen(false);
-              onExport('pdf');
-            }}
-          />
-          {exportMenuOpen && (
-            <div className="header-menu header-menu-export" role="menu">
-              <button type="button" onClick={() => onExport('pdf')}>
-                Export PDF
-              </button>
-              <button type="button" onClick={() => onExport('docx')}>
-                Export Word (.docx)
-              </button>
-              <button type="button" onClick={() => onExport('md')}>
-                Download Markdown (.md)
-              </button>
-            </div>
-          )}
-        </div>
+        {menu === 'export' && <div className="header-menu">
+          <button onClick={() => run(() => onExport('pdf'))}>Export PDF</button>
+          <button onClick={() => run(() => onExport('docx'))}>Export Word (.docx)</button>
+          <button onClick={() => run(() => onExport('md'))}>Download Markdown (.md)</button>
+        </div>}
       </div>
-    </header>
-  );
+    </div>
+  </header>;
 }
